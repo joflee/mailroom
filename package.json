@@ -75,7 +75,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4.3.5",
-    "@types/mailparser": "^3.9.0",
+    "@types/mailparser": "^3.10.0",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
