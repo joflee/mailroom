@@ -20,7 +20,25 @@ Every Gmail and IMAP inbox in one place. AI sorts your mail, drafts replies in e
 
 </div>
 
-<!-- Screenshots: add docs/screenshots/*.png made with demo data (never a real inbox) and show them here. -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/inbox-dark.png" />
+    <img src="docs/screenshots/inbox.png" alt="Mailroom smart inbox: priority mail across several companies, with AI summaries and labels" width="100%" />
+  </picture>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/mail-view.png" alt="Mail view with the AI summary and a task created from the mail" /><p align="center"><sub><b>AI summary and tasks on every conversation</b></sub></p></td>
+    <td width="50%"><img src="docs/screenshots/mcp-agents.png" alt="Agents page for connecting Claude Code, Claude Desktop and Cursor over MCP" /><p align="center"><sub><b>Connect Claude, Cursor and other agents over MCP</b></sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/billing.png" alt="Billing overview with invoices to pay and collect per company" /><p align="center"><sub><b>Invoices from mail, matched to bank payments</b></sub></p></td>
+    <td width="50%" align="center"><img src="docs/screenshots/mobile.png" alt="Mailroom installed as a phone app" width="45%" /><p align="center"><sub><b>Installable app for phone and desktop</b></sub></p></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots use made-up demo data.</sub></p>
 
 ---
 
@@ -369,7 +387,7 @@ Mailroom is built for one owner running several companies and inboxes. The data 
 ## 🗺️ Roadmap
 
 - [ ] Staff and team accounts UI
-- [ ] Screenshots, demo data seed and a hosted demo
+- [ ] Demo data seed and a hosted demo
 - [ ] Prebuilt Docker images on GHCR
 - [ ] More AI providers (OpenAI-compatible, local models)
 - [ ] Microsoft 365 / Outlook via Graph API
