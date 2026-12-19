@@ -6,7 +6,7 @@ Mailroom holds people's mail, OAuth tokens and mailbox passwords, so we take sec
 
 **Please don't open a public issue for security problems.**
 
-Report privately through [GitHub private vulnerability reporting](https://github.com/sharad-paghadal/mailroom/security/advisories/new). Include:
+Report privately through [GitHub private vulnerability reporting](https://github.com/joflee/mailroom/security/advisories/new). Include:
 
 - what the issue is and its impact (data exposure, auth bypass, injection…)
 - steps to reproduce or a proof of concept

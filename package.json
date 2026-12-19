@@ -5,13 +5,13 @@
   "description": "Self-hosted AI email client and MCP server: every Gmail and IMAP inbox in one place, with AI sorting, replies, tasks and invoice matching.",
   "license": "AGPL-3.0-only",
   "author": "JoFlee (https://joflee.com)",
-  "homepage": "https://github.com/sharad-paghadal/mailroom#readme",
+  "homepage": "https://github.com/joflee/mailroom#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sharad-paghadal/mailroom.git"
+    "url": "git+https://github.com/joflee/mailroom.git"
   },
   "bugs": {
-    "url": "https://github.com/sharad-paghadal/mailroom/issues"
+    "url": "https://github.com/joflee/mailroom/issues"
   },
   "keywords": [
     "email",

@@ -12,7 +12,7 @@ Thanks for helping make Mailroom better! Bug reports, docs fixes, translations a
 ## Development setup
 
 ```bash
-git clone https://github.com/sharad-paghadal/mailroom.git && cd mailroom
+git clone https://github.com/joflee/mailroom.git && cd mailroom
 docker compose -f docker-compose.dev.yml up -d     # Postgres + pgvector on 127.0.0.1:54329
 cp .env.example .env                                # set APP_URL=http://localhost:3000 and the dev DATABASE_URL
 npm install

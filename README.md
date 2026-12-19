@@ -10,7 +10,7 @@ Every Gmail and IMAP inbox in one place. AI sorts your mail, drafts replies in e
 **91 MCP tools** let Claude, Cursor, Codex or any MCP agent work your inbox, on your own server, with scoped tokens.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![CI](https://github.com/sharad-paghadal/mailroom/actions/workflows/ci.yml/badge.svg)](https://github.com/sharad-paghadal/mailroom/actions/workflows/ci.yml)
+[![CI](https://github.com/joflee/mailroom/actions/workflows/ci.yml/badge.svg)](https://github.com/joflee/mailroom/actions/workflows/ci.yml)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](#-mcp-server-let-ai-agents-work-your-inbox)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-2496ED?logo=docker&logoColor=white)](#-quick-start-docker)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
@@ -113,7 +113,7 @@ Tools that can't be undone are marked `destructiveHint`. The bulk deletes previe
 You need a Linux server (or a Mac/PC) with **Docker** and about **4 GB RAM** to build the image (about 1.5 GB to run it).
 
 ```bash
-git clone https://github.com/sharad-paghadal/mailroom.git && cd mailroom
+git clone https://github.com/joflee/mailroom.git && cd mailroom
 cp .env.example .env
 ```
 
@@ -374,7 +374,7 @@ Mailroom is built for one owner running several companies and inboxes. The data 
 - [ ] More AI providers (OpenAI-compatible, local models)
 - [ ] Microsoft 365 / Outlook via Graph API
 
-Have an idea? [Open a discussion or issue](https://github.com/sharad-paghadal/mailroom/issues).
+Have an idea? [Open a discussion or issue](https://github.com/joflee/mailroom/issues).
 
 ## 🤝 Contributing
 
