@@ -1,0 +1,1 @@
+ALTER TABLE "accounts" ADD COLUMN "also_company_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;

@@ -1,0 +1,52 @@
+# Production stack: Postgres (pgvector) + the Next.js app + the background worker.
+# Put HTTPS in front with your own reverse proxy (see deploy/nginx.example.conf), which proxies
+# your domain to 127.0.0.1:${APP_PORT}. Postgres is never published.
+name: mailroom
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: emailapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: emailapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U emailapp"]
+      interval: 10s
+      retries: 5
+    mem_limit: 512m
+
+  app:
+    build: { context: ., target: app }
+    image: mailroom-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FILES_DIR: /data/files
+    ports:
+      - "127.0.0.1:${APP_PORT:-3410}:3000"
+    volumes:
+      - files:/data/files
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 768m
+
+  worker:
+    build: { context: ., target: worker }
+    image: mailroom-worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FILES_DIR: /data/files
+    volumes:
+      - files:/data/files
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 512m
+
+volumes:
+  pgdata:
+  files:

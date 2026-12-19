@@ -1,0 +1,1 @@
+ALTER TABLE "accounts" ADD COLUMN "notify" text DEFAULT 'important' NOT NULL;

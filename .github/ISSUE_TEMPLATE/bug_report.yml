@@ -1,0 +1,41 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't paste real e-mail content, addresses, tokens or your `.env`. Security issues go to SECURITY.md instead."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to …\n2. Click …\n3. See error"
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Mail provider involved
+      multiple: true
+      options: [Gmail / Google Workspace, IMAP, Zoho, Not mail-related]
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "git rev-parse --short HEAD"
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you run Mailroom?
+      options: [Docker compose, Local dev (npm run dev), Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: "`docker compose logs app worker --tail 100`. Remove anything private first."
+      render: text

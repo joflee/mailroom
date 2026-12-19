@@ -1,0 +1,108 @@
+{
+  "name": "mailroom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted AI email client and MCP server: every Gmail and IMAP inbox in one place, with AI sorting, replies, tasks and invoice matching.",
+  "license": "AGPL-3.0-only",
+  "author": "JoFlee (https://joflee.com)",
+  "homepage": "https://github.com/sharad-paghadal/mailroom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sharad-paghadal/mailroom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sharad-paghadal/mailroom/issues"
+  },
+  "keywords": [
+    "email",
+    "email-client",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "self-hosted",
+    "ai",
+    "claude",
+    "gmail",
+    "imap",
+    "nextjs",
+    "pwa",
+    "inbox"
+  ],
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && npm run build:worker",
+    "start": "next start",
+    "lint": "eslint",
+    "worker": "node dist/worker.mjs",
+    "worker:dev": "tsx watch --env-file=.env src/worker/index.ts",
+    "build:worker": "esbuild worker=src/worker/index.ts migrate=src/scripts/migrate.ts seed=src/scripts/seed.ts --bundle --platform=node --format=esm --target=node26 --packages=external --outdir=dist --out-extension:.js=.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node dist/migrate.mjs",
+    "db:migrate:dev": "tsx --env-file=.env src/scripts/migrate.ts",
+    "db:seed": "node dist/seed.mjs",
+    "db:seed:dev": "tsx --env-file=.env src/scripts/seed.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --tsconfig tsconfig.json src/lib/billing/finder/amountstest.ts && tsx --tsconfig tsconfig.json src/lib/billing/finder/rulestest.ts && tsx --tsconfig tsconfig.json src/lib/billing/finder/ranktest.ts && tsx --tsconfig tsconfig.json src/lib/billing/matchtest.ts && tsx --tsconfig tsconfig.json src/lib/billing/parse/selftest.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@node-rs/argon2": "^2.2.2",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "drizzle-orm": "^0.45.4",
+    "exceljs": "^4.4.0",
+    "google-auth-library": "^11.4.1",
+    "googleapis": "^190.0.0",
+    "imapflow": "^2.15.0",
+    "isomorphic-dompurify": "^4.10.0",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.94.0",
+    "mailparser": "^3.15.5",
+    "mammoth": "^1.13.1",
+    "next": "^16.5.3",
+    "nodemailer": "^10.6.7",
+    "otplib": "^13.6.0",
+    "pg-boss": "^12.43.0",
+    "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "tesseract.js": "^5.1.1",
+    "unpdf": "^2.2.3",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "eslint": "^9",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "overrides": {
+    "unzipper": "0.12.5",
+    "uuid": "^11.1.1",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  }
+}

@@ -1,0 +1,342 @@
+@import "tailwindcss";
+
+/* ---------- theme tokens ----------
+ * Apple-style semantic colours (system grays, label hierarchy, systemBlue family), tuned so every text pair
+ * meets 4.5:1 (HIG accessibility.md) in light and dark. Values in comments are contrast on their surface.
+ */
+:root {
+  --bg: #f2f2f7;            /* window / grouped background (systemGroupedBackground) */
+  --surface: #ffffff;       /* content layer */
+  --surface-2: #f2f2f7;     /* hover, wells, secondary panels */
+  --fill: rgb(120 120 128 / 0.12); /* quiet control fill (tertiarySystemFill) */
+  --fg: #1d1d1f;            /* label 16.8:1 */
+  --muted: #5a5a5f;         /* secondary label 6.9:1 (6.2 on --bg) */
+  --faint: #6e6e73;         /* tertiary text 5.1:1 (4.5 on --bg) */
+  --line: #e5e5ea;          /* separator */
+  --line-strong: #c7c7cc;   /* field borders */
+  --accent: #0066cc;        /* tint + accent text 5.6:1 */
+  --accent-fill: #0066cc;   /* prominent button fill, white text 5.6:1 */
+  --accent-fg: #ffffff;
+  --accent-soft: #e5f0fb;   /* accent text on it 4.8:1 */
+  --selected: #e1ecfa;
+  --badge: #d70015;         /* unread badge, white text 5.4:1 */
+  --priority-bg: #fff3e6;
+  --priority-fg: #b25000;   /* 4.8:1 */
+  --side-bg: #f2f2f7;       /* sidebar = window background; the content panel floats on it */
+  --side-fg: #1d1d1f;
+  --side-muted: #6e6e73;
+  --side-hover: rgb(120 120 128 / 0.12);
+  --side-select: rgb(120 120 128 / 0.2);
+  --side-line: #d8d8de;
+  --warn-bg: #fff4e5;
+  --warn-fg: #7a4b00;
+  --danger: #d70015;
+  --danger-fill: #d70015;   /* white text 5.4:1 */
+  --danger-soft: #fdebec;
+  --ok: #13703a;
+  --ok-soft: #e6f4ea;
+  --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.04);
+  /* Liquid Glass approximation for the floating functional layer (tab bar, menus, toolbars) */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(0 0 0 / 0.08);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
+
+  /* category colours: text + soft background (all 5:1 or better) */
+  --cat-lead: #13703a;
+  --cat-lead-bg: #e5f6ec;
+  --cat-order: #1a62c0;
+  --cat-order-bg: #e6f0fc;
+  --cat-inquiry: #6a46d6;
+  --cat-inquiry-bg: #efeafd;
+  --cat-support: #9a5b00;
+  --cat-support-bg: #fdf1df;
+  --cat-billing: #5c6470;
+  --cat-billing-bg: #eef0f3;
+  --cat-personal: #a8296a;
+  --cat-personal-bg: #fceaf3;
+  --cat-quiet: #5f5f66;
+  --cat-quiet-bg: #f1f1f4;
+}
+
+/* dark: chosen in Settings (data-theme="dark"), or following the device when no choice was made */
+:root[data-theme="dark"] {
+    --bg: #0b0b0c;
+    --surface: #1c1c1e;       /* secondarySystemBackground */
+    --surface-2: #2c2c2e;
+    --fill: rgb(120 120 128 / 0.24);
+    --fg: #f5f5f7;            /* 15.6:1 */
+    --muted: #a1a1a6;         /* 6.6:1 */
+    --faint: #98989f;         /* 5.9:1 */
+    --line: #38383a;
+    --line-strong: #545458;
+    --accent: #4da3ff;        /* accent text 6.5:1 */
+    --accent-fill: #0a6fe0;   /* white text 4.8:1 */
+    --accent-fg: #ffffff;
+    --accent-soft: #0f2340;   /* accent text on it 6.0:1 */
+    --selected: #14294a;
+    --badge: #c9302a;         /* white text 5.3:1 */
+    --priority-bg: #2c2117;
+    --priority-fg: #f2a24f;
+    --side-bg: #0b0b0c;
+    --side-fg: #f5f5f7;
+    --side-muted: #98989f;
+    --side-hover: rgb(120 120 128 / 0.2);
+    --side-select: rgb(120 120 128 / 0.32);
+    --side-line: #2c2c2e;
+    --warn-bg: #3a2a0c;
+    --warn-fg: #f5c97a;
+    --danger: #ff6961;
+    --danger-fill: #c9302a;   /* white text 5.3:1 */
+    --danger-soft: #3a1b1d;
+    --ok: #5fd395;
+    --ok-soft: #143222;
+    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    --glass-bg: rgb(36 36 40 / 0.7);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
+
+    --cat-lead: #5fd395;
+    --cat-lead-bg: #143222;
+    --cat-order: #7cb3f7;
+    --cat-order-bg: #142a45;
+    --cat-inquiry: #ad97fa;
+    --cat-inquiry-bg: #271f47;
+    --cat-support: #f2b45c;
+    --cat-support-bg: #3a2a12;
+    --cat-billing: #b4bac4;
+    --cat-billing-bg: #262a30;
+    --cat-personal: #f28cbd;
+    --cat-personal-bg: #3d1a2c;
+    --cat-quiet: #9b9ba1;
+    --cat-quiet-bg: #2c2c2e;
+    color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b0c;
+    --surface: #1c1c1e;       /* secondarySystemBackground */
+    --surface-2: #2c2c2e;
+    --fill: rgb(120 120 128 / 0.24);
+    --fg: #f5f5f7;            /* 15.6:1 */
+    --muted: #a1a1a6;         /* 6.6:1 */
+    --faint: #98989f;         /* 5.9:1 */
+    --line: #38383a;
+    --line-strong: #545458;
+    --accent: #4da3ff;        /* accent text 6.5:1 */
+    --accent-fill: #0a6fe0;   /* white text 4.8:1 */
+    --accent-fg: #ffffff;
+    --accent-soft: #0f2340;   /* accent text on it 6.0:1 */
+    --selected: #14294a;
+    --badge: #c9302a;         /* white text 5.3:1 */
+    --priority-bg: #2c2117;
+    --priority-fg: #f2a24f;
+    --side-bg: #0b0b0c;
+    --side-fg: #f5f5f7;
+    --side-muted: #98989f;
+    --side-hover: rgb(120 120 128 / 0.2);
+    --side-select: rgb(120 120 128 / 0.32);
+    --side-line: #2c2c2e;
+    --warn-bg: #3a2a0c;
+    --warn-fg: #f5c97a;
+    --danger: #ff6961;
+    --danger-fill: #c9302a;   /* white text 5.3:1 */
+    --danger-soft: #3a1b1d;
+    --ok: #5fd395;
+    --ok-soft: #143222;
+    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    --glass-bg: rgb(36 36 40 / 0.7);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
+
+    --cat-lead: #5fd395;
+    --cat-lead-bg: #143222;
+    --cat-order: #7cb3f7;
+    --cat-order-bg: #142a45;
+    --cat-inquiry: #ad97fa;
+    --cat-inquiry-bg: #271f47;
+    --cat-support: #f2b45c;
+    --cat-support-bg: #3a2a12;
+    --cat-billing: #b4bac4;
+    --cat-billing-bg: #262a30;
+    --cat-personal: #f28cbd;
+    --cat-personal-bg: #3d1a2c;
+    --cat-quiet: #9b9ba1;
+    --cat-quiet-bg: #2c2c2e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* "wide": a large window with the sidebar expanded. The owner can collapse it to the icon rail
+   (HIG sidebars.md: let people hide the sidebar); <html data-sidebar="collapsed"> is set before first paint. */
+@custom-variant wide {
+  @media (width >= 64rem) {
+    &:where(:root:not([data-sidebar="collapsed"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-fill: var(--accent-fill);
+  --color-fill: var(--fill);
+  --color-line-strong: var(--line-strong);
+  --color-badge: var(--badge);
+  --color-side-select: var(--side-select);
+  --color-accent-soft: var(--accent-soft);
+  --color-selected: var(--selected);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-priority-bg: var(--priority-bg);
+  --color-priority-fg: var(--priority-fg);
+  --color-side-bg: var(--side-bg);
+  --color-side-fg: var(--side-fg);
+  --color-side-muted: var(--side-muted);
+  --color-side-hover: var(--side-hover);
+  --color-side-line: var(--side-line);
+  /* the platform's own UI face: SF Pro on Apple devices (HIG typography.md: use the system font) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow-soft: var(--shadow);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Text size follows the person's setting: browsers' default font size everywhere (text uses rem), and
+   Dynamic Type on iPhone / iPad (HIG typography.md › Supporting Dynamic Type). Touch devices only:
+   desktop Safari maps this keyword to its small 13 px control size. */
+@supports (font: -apple-system-body) {
+  @media (hover: none) and (pointer: coarse) {
+    html {
+      font: -apple-system-body;
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+  }
+}
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* keyboard focus is always visible (HIG accessibility.md: keyboard-only use works) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(input, textarea, select):focus-visible {
+  outline: none; /* fields show their own focus ring */
+}
+
+/* Liquid Glass approximation: only for the floating functional layer, never content (liquid-glass.md) */
+@utility glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Increase Contrast: darker secondary text and visible separators, per appearance */
+@media (prefers-contrast: more) {
+  :root[data-theme="light"] { --muted: #3a3a3e; --faint: #4a4a4f; --line: #c7c7cc; --line-strong: #8e8e93; --accent: #0050a0; --accent-fill: #0050a0; }
+  :root[data-theme="dark"] { --muted: #d1d1d6; --faint: #c7c7cc; --line: #545458; --line-strong: #8e8e93; }
+  .glass { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--line-strong); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root:not([data-theme]) { --muted: #3a3a3e; --faint: #4a4a4f; --line: #c7c7cc; --line-strong: #8e8e93; --accent: #0050a0; --accent-fill: #0050a0; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --muted: #d1d1d6; --faint: #c7c7cc; --line: #545458; --line-strong: #8e8e93; }
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  overscroll-behavior-y: contain;
+}
+
+@layer components {
+  /* Buttons (HIG buttons.md): one prominent style for the most likely action; capsule shapes;
+     44 pt targets on touch screens, a little tighter with a pointer. Every button has a press state. */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-fill px-4 text-sm font-semibold text-accent-fg transition hover:brightness-110 active:scale-[0.97] active:brightness-95 disabled:opacity-40 md:min-h-9;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-fill px-3.5 text-sm font-medium text-fg transition hover:brightness-95 active:scale-[0.97] disabled:opacity-40 md:min-h-9;
+  }
+  .icon-btn {
+    @apply inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-fill hover:text-fg active:scale-95 md:size-9;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-[10px] border border-line-strong/70 bg-surface px-3 py-2 text-[0.9375rem] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/20 md:min-h-9 md:text-sm;
+  }
+  .label {
+    @apply mb-1.5 block text-[0.8125rem] font-medium text-muted;
+  }
+  /* grouped content: hairline edge, no heavy shadow (the content layer stays flat) */
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-soft;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium leading-4 whitespace-nowrap;
+  }
+  /* menus and popovers float in the functional layer: glass material */
+  .menu {
+    @apply glass m-0 min-w-56 rounded-2xl p-1.5 text-sm text-fg;
+  }
+  .menu-item {
+    @apply flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left hover:bg-fill md:min-h-9;
+  }
+  /* list tags: one size everywhere so they line up */
+  .tag {
+    @apply inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md px-2 text-[0.7188rem] leading-none font-semibold whitespace-nowrap;
+  }
+  /* formatted mail editor */
+  .rich-body h2 { @apply mt-3 mb-1 text-lg font-bold; }
+  .rich-body ul { @apply my-1 list-disc pl-6; }
+  .rich-body ol { @apply my-1 list-decimal pl-6; }
+  .rich-body blockquote { @apply my-2 border-l-4 border-line pl-3 text-muted; }
+  .rich-body a { @apply text-accent underline; }
+  .rich-body p { @apply my-1; }
+  /* grouped-list section header (HIG lists-and-tables.md): small caps-style label, secondary colour */
+  .section-title {
+    @apply text-[0.75rem] font-semibold tracking-wide text-faint uppercase;
+  }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* keyboard selection (j/k) */
+[data-kbd]:not([data-kbd-self]) > *,
+[data-kbd][data-kbd-self] { box-shadow: inset 3px 0 0 var(--color-accent); background: var(--color-surface-2); border-radius: 0.75rem; }
+
+/* HTML mail keeps its own (white) design; in dark mode dim it so it doesn't glare */
+:root[data-theme="dark"] .mail-frame { filter: brightness(0.86) contrast(1.02); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mail-frame { filter: brightness(0.86) contrast(1.02); }
+}

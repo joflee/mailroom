@@ -1,0 +1,1 @@
+ALTER TABLE "drafts" ADD COLUMN "branded" boolean DEFAULT false NOT NULL;
