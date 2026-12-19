@@ -15,12 +15,15 @@ export async function GET(req: Request, ctx: RouteContext<"/api/attachments/[id]
   if (!ref || !(await messageVisible(user, ref.messageId))) return jsonError("Not found", 404);
   try {
     const { row, data } = await attachmentBytes(id);
-    const inline = new URL(req.url).searchParams.get("inline") === "1" && /^(image\/|application\/pdf)/.test(row.a.mime ?? "");
+    // the mime is whatever the sender wrote: only an exact known type is shown inline, and sent as that fixed value
+    const base = (row.a.mime ?? "").split(";")[0].trim().toLowerCase();
+    const inlineType = INLINE_TYPES.has(base) ? base : null;
+    const inline = new URL(req.url).searchParams.get("inline") === "1" && inlineType !== null;
     return new NextResponse(new Uint8Array(data), {
       headers: {
-        "content-type": row.a.mime || "application/octet-stream",
+        "content-type": inline ? inlineType! : "application/octet-stream",
         "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.a.filename)}`,
-        "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+        "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; sandbox",
         "x-content-type-options": "nosniff",
         "cache-control": "private, max-age=3600",
       },
@@ -30,3 +33,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/attachments/[id]
     return jsonError("Could not fetch the attachment from Gmail", 502);
   }
 }
+
+const INLINE_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"]);

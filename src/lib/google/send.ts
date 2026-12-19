@@ -402,12 +402,13 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
   }
 }
 
-export async function draftBelongsToViewer(draftId: string, viewer: { role: "owner" | "staff" }) {
+/** The owner: any draft. Staff: drafts in business inboxes that they wrote themselves or the AI wrote (not another person's). */
+export async function draftBelongsToViewer(draftId: string, viewer: { id: string; role: "owner" | "staff" }) {
   const [r] = await db
-    .select({ isPersonal: schema.accounts.isPersonal })
+    .select({ isPersonal: schema.accounts.isPersonal, createdBy: schema.drafts.createdByUserId })
     .from(schema.drafts)
     .leftJoin(schema.messages, eq(schema.messages.id, schema.drafts.messageId))
     .innerJoin(schema.accounts, sql`${schema.accounts.id} = coalesce(${schema.drafts.accountId}, ${schema.messages.accountId})`)
     .where(eq(schema.drafts.id, draftId));
-  return !!r && (viewer.role === "owner" || !r.isPersonal);
+  return !!r && (viewer.role === "owner" || (!r.isPersonal && (!r.createdBy || r.createdBy === viewer.id)));
 }

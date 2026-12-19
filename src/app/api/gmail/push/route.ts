@@ -21,9 +21,9 @@ export async function POST(req: NextRequest) {
     const ticket = await verifier.verifyIdToken({ idToken: token, audience });
     const claims = ticket.getPayload();
     const expectedSa = process.env.PUBSUB_PUSH_SERVICE_ACCOUNT;
-    // in production only our own Pub/Sub service account may wake the sync
-    if (!expectedSa && process.env.NODE_ENV === "production") return new NextResponse("PUBSUB_PUSH_SERVICE_ACCOUNT not set", { status: 403 });
-    if (!claims?.email_verified || (expectedSa && claims.email !== expectedSa)) {
+    // only our own Pub/Sub service account may wake the sync (any Google account can mint a token for any audience)
+    if (!expectedSa) return new NextResponse("PUBSUB_PUSH_SERVICE_ACCOUNT not set", { status: 403 });
+    if (!claims?.email_verified || claims.email !== expectedSa) {
       return new NextResponse("forbidden", { status: 403 });
     }
   } catch {

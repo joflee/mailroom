@@ -6,9 +6,8 @@
 // - The server move waits CLEANUP_DELAY seconds, so the Undo in the toast is complete.
 // - Domain scope: owner only, and never a public mail service or your own domain (same guard as "Never show").
 import { sql, type SQL } from "drizzle-orm";
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { db, schema } from "@/db";
+import { publicHttpsRequest } from "@/lib/publicHttps";
 import type { Viewer } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { enqueueMailAction } from "@/lib/queue";
@@ -120,21 +119,6 @@ export async function topSenders(viewer: Viewer, by: Scope, limit = 100): Promis
 
 // ---------- unsubscribe ----------
 
-function privateIp(ip: string) {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v = ip.toLowerCase();
-  return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("::ffff:");
-}
-
-async function publicHttps(url: URL) {
-  if (url.protocol !== "https:" || url.username || url.password) return false;
-  const addrs = await lookup(url.hostname, { all: true });
-  return addrs.length > 0 && !addrs.some((a) => privateIp(a.address));
-}
-
 /**
  * Opens the List-Unsubscribe HEADER link (never a link scraped from the body) the way a click would: GET, up to
  * 3 redirects, every hop checked to be public https. True = the sender's server accepted the request (not proof).
@@ -142,10 +126,10 @@ async function publicHttps(url: URL) {
 export async function requestUnsubscribeLink(link: string) {
   let u = new URL(link);
   for (let hop = 0; hop < 4; hop++) {
-    if (!(await publicHttps(u))) return false;
-    const res = await fetch(u, { method: "GET", headers: { "user-agent": "Mozilla/5.0 (Mail-Unsubscribe)" }, redirect: "manual", signal: AbortSignal.timeout(10_000) });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      u = new URL(res.headers.get("location")!, u);
+    const res = await publicHttpsRequest(u, { method: "GET", headers: { "user-agent": "Mozilla/5.0 (Mail-Unsubscribe)" } }).catch(() => null);
+    if (!res) return false;
+    if (res.status >= 300 && res.status < 400 && res.location) {
+      u = new URL(res.location, u);
       continue;
     }
     return res.status < 400;

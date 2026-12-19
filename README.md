@@ -112,7 +112,12 @@ claude mcp add --scope user --transport http mailroom https://mail.example.com/a
 }
 ```
 
-The Agents page also has ready-made snippets for **Claude Desktop, Codex, Antigravity and OpenClaw**. Clients that support MCP OAuth can connect without a token: Mailroom serves OAuth discovery (`/.well-known/oauth-authorization-server`), dynamic client registration and PKCE.
+The Agents page also has ready-made snippets for **Claude Desktop, Codex, Antigravity and OpenClaw**. Clients that support MCP OAuth (Claude, ChatGPT, Cursor and others) can connect with just the URL. **This is the safer way to connect, and the recommended one:**
+
+- **Short-lived access:** OAuth access tokens last 1 hour. The app refreshes them with a refresh token that changes on every use. If an old refresh token is ever used again, which means someone copied it, the whole connection is cut off.
+- **Locked-down flow:** PKCE (S256) is required, each authorization code works once, and refresh tokens only work for the app they were issued to.
+- **Clear consent:** the consent screen shows the host the access goes to and warns when it isn't a known AI app. `send` and `manage` are never pre-selected.
+- **Optional tighter settings:** set `MCP_OAUTH_ONLY=true` to turn off manual bearer tokens completely. Set `MCP_OAUTH_REDIRECT_HOSTS=claude.ai,claude.com,localhost` to allow only the apps you use.
 
 | Scope | Who can create it | What the agent can do |
 |---|---|---|
@@ -135,11 +140,12 @@ git clone https://github.com/joflee/mailroom.git && cd mailroom
 cp .env.example .env
 ```
 
-Fill in `.env`. At minimum, set `APP_URL`, `POSTGRES_PASSWORD` (and the same password inside `DATABASE_URL`), `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET` and `APP_ADMIN_EMAIL`. Generate the two secrets with:
+Fill in `.env`. At minimum, set `APP_URL`, `POSTGRES_PASSWORD` (and the same password inside `DATABASE_URL`), `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET`, `APP_ADMIN_EMAIL` and `SETUP_TOKEN`. Generate the secrets with:
 
 ```bash
 openssl rand -base64 32   # TOKEN_ENCRYPTION_KEY
 openssl rand -base64 32   # SESSION_SECRET
+openssl rand -hex 16      # SETUP_TOKEN
 ```
 
 Then build, migrate and start:
@@ -150,7 +156,7 @@ docker compose run --rm worker node dist/migrate.mjs
 docker compose run --rm worker node dist/seed.mjs     # optional: two example companies to rename
 ```
 
-The app now listens on `127.0.0.1:3410`. Put HTTPS in front of it ([step 5](#5-https-with-nginx)), open your domain, go to **/setup** and create the owner login with the `APP_ADMIN_EMAIL` address. Then connect your inboxes under **Accounts**.
+The app now listens on `127.0.0.1:3410`. Put HTTPS in front of it ([step 5](#5-https-with-nginx)), open your domain, go to **/setup** and create the owner login with the `APP_ADMIN_EMAIL` address and your `SETUP_TOKEN`. Then connect your inboxes under **Accounts**.
 
 ---
 
@@ -177,6 +183,9 @@ Every setting is documented in [`.env.example`](.env.example).
 | `TOKEN_ENCRYPTION_KEY` | ✅ | Encrypts mail tokens and IMAP passwords at rest. **Back it up**: losing it means reconnecting every inbox |
 | `SESSION_SECRET` | ✅ | Signs login cookies |
 | `APP_ADMIN_EMAIL` | ✅ | The only address allowed to create the first (owner) login |
+| `SETUP_TOKEN` | ✅ | Asked for on /setup, so nobody else can claim a fresh install before you |
+| `MCP_OAUTH_ONLY` | | `true` = only OAuth connections (1-hour tokens) may use the MCP server; manual tokens stop working |
+| `MCP_OAUTH_REDIRECT_HOSTS` | | Comma-separated hosts allowed to connect over OAuth, e.g. `claude.ai,claude.com,localhost` |
 | `OWNER_NAME` | | Name the AI signs replies with when a company has no signer |
 | `ANTHROPIC_API_KEY`, `AI_MODEL_CLASSIFY`, `AI_MODEL_DRAFT` | | AI key and models (a cheap one for sorting, a strong one for writing) |
 | `VOYAGE_API_KEY` | | Optional embeddings for "similar past replies". Falls back to Postgres trigram search |
@@ -227,7 +236,7 @@ Any reverse proxy (Caddy, Traefik, Cloudflare Tunnel) works the same way: proxy 
 
 ### 6. First login and setup
 
-1. Open `https://mail.yourdomain.com/setup` and create the owner with your `APP_ADMIN_EMAIL`.
+1. Open `https://mail.yourdomain.com/setup` and create the owner with your `APP_ADMIN_EMAIL` and `SETUP_TOKEN`.
 2. Scan the QR code with an authenticator app to turn on two-step login.
 3. **Companies:** add each business with its tone, policies, hard rules (things replies must never say), branding, knowledge files and quick files. A *Personal* profile exists for personal inboxes.
 4. **Accounts:** connect inboxes, link each one to a company, and set nicknames and notifications.
@@ -344,10 +353,11 @@ src/db/schema.ts   database schema
 
 - **Self-hosted:** your mail is stored only in your Postgres and files volume. Mail content leaves your server only for the AI provider you configure (Anthropic, plus Voyage if set), and only for the AI features you keep on.
 - **Encryption:** OAuth refresh tokens and IMAP passwords are encrypted at rest with `TOKEN_ENCRYPTION_KEY`. Passwords are hashed with Argon2.
-- **Login:** two-step verification (TOTP) is set up at first login, and failed logins are rate-limited.
+- **Login:** two-step verification (TOTP) is set up at first login. Failed logins are rate-limited per address and IP. Changing your password signs out every other session.
 - **AI safety:** the AI only drafts. Sending in the app takes two taps. Mail is treated as untrusted input, so the AI and MCP agents are told to ignore instructions found inside mail. Company hard rules go into every prompt and are checked in code before sending.
 - **HTML:** mail HTML is sanitised with DOMPurify, and remote images are blocked until you choose to load them.
-- **MCP:** tokens are scoped, revocable and owner-gated for `send`/`manage`. Agents can't create tokens or read secrets.
+- **MCP:** tokens are scoped, revocable and owner-gated for `send`/`manage`. OAuth connections use 1-hour access tokens with rotating refresh tokens and reuse detection. Agents can't create tokens or read secrets.
+- **Outbound requests:** unsubscribe links taken from mail can only reach public HTTPS hosts. The address is checked at connect time, so DNS rebinding can't point them at your network.
 - **Defaults to know about:** read receipts (a tracking pixel) are **on** by default and are never added for UK/EU/EEA recipients. Turn them off in Settings. IMAP deletes are **permanent** after the Undo window, unless you set `MAIL_KEEP_TRASH=1`.
 
 Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) and **don't** open a public issue.

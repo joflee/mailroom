@@ -32,17 +32,23 @@ export async function GET(req: Request, ctx: RouteContext<"/api/billing/invoices
     return jsonError("Could not fetch the file", 502);
   }
 
-  const inline = new URL(req.url).searchParams.get("inline") === "1" && /^(image\/|application\/pdf)/.test(mime);
+  // The stored mime comes from the sender's mail ("application/pdf,text/html" etc.): only an exact, known type may be
+  // shown inline, and it is sent as that fixed value, never echoed.
+  const base = mime.split(";")[0].trim().toLowerCase();
+  const inlineType = INLINE_TYPES.has(base) ? base : null;
+  const inline = new URL(req.url).searchParams.get("inline") === "1" && inlineType !== null;
   // Chromium's PDF viewer won't run in a CSP-sandboxed document, so an inline PDF goes without `sandbox`
-  // (still no scripts / fetches of its own, and only our pages may frame it)
-  const pdfInline = inline && mime.startsWith("application/pdf");
+  // (still no scripts / fetches / forms of its own, and only our pages may frame it)
+  const pdfInline = inline && inlineType === "application/pdf";
   return new NextResponse(new Uint8Array(data), {
     headers: {
-      "content-type": mime,
+      "content-type": inline ? inlineType! : "application/octet-stream",
       "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`,
-      "content-security-policy": `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'self'${pdfInline ? "" : "; sandbox"}`,
+      "content-security-policy": `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'${pdfInline ? "" : "; sandbox"}`,
       "x-content-type-options": "nosniff",
       "cache-control": "private, max-age=3600",
     },
   });
 }
+
+const INLINE_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"]);

@@ -140,7 +140,7 @@ export function registerWork(r: Reg) {
         location: c.location,
         kind: c.kind,
         notes: c.notes,
-        aiNote: c.aiNote,
+        aiNote: ctx.user.role === "owner" ? c.aiNote : null, // built from every inbox, personal ones too
         mailsIn: c.mailCount,
         mailsOut: c.sentCount,
         firstAt: c.firstAt,

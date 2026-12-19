@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import DOMPurify from "dompurify";
 import { Bold, Code2, Heading2, Italic, Link2, List, ListOrdered, Quote, RemoveFormatting, Type, Underline } from "lucide-react";
 
 export type BodyFormat = "plain" | "rich" | "html";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** HTML pasted, typed in HTML mode or reopened from a draft goes into the live editor: no scripts, handlers or forms */
+const safeHtml = (html: string) => DOMPurify.sanitize(html, { FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "iframe", "object", "embed", "base", "meta", "link"] });
 /** plain text → simple HTML (paragraphs and line breaks) */
 export const textToHtml = (t: string) =>
   t
@@ -15,7 +18,8 @@ export const textToHtml = (t: string) =>
 /** HTML → readable plain text (the text part of the mail, and what the AI / rules read) */
 export function htmlToPlain(html: string) {
   if (typeof document === "undefined") return html;
-  const d = document.createElement("div");
+  // an inert document: nothing in the HTML (img onerror, scripts) runs while it is read
+  const d = new DOMParser().parseFromString("", "text/html").body;
   // paragraphs and headings keep a blank line between them; lines, list items and rows a single break
   d.innerHTML = html.replace(/<(\/p|\/h\d|\/blockquote|\/ul|\/ol)\b[^>]*>/gi, (m) => `${m}\n\n`).replace(/<(br|\/div|\/li|\/tr)\b[^>]*>/gi, (m) => `${m}\n`);
   d.querySelectorAll("li").forEach((li) => li.prepend("• "));
@@ -58,12 +62,12 @@ export function RichArea({ html, onChange }: { html: string; onChange: (html: st
   // only push outside changes (AI rewrite, mode switch) into the editor, never while typing
   useEffect(() => {
     if (ref.current && html !== last.current) {
-      ref.current.innerHTML = html;
+      ref.current.innerHTML = safeHtml(html);
       last.current = html;
     }
   }, [html]);
   useEffect(() => {
-    if (ref.current) ref.current.innerHTML = html;
+    if (ref.current) ref.current.innerHTML = safeHtml(html);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

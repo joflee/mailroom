@@ -202,12 +202,12 @@ export function registerDrafts(r: Reg) {
       const DA = schema.draftAttachments;
       const list = () => db.select({ draftAttachmentId: DA.id, filename: DA.filename, size: DA.size, source: DA.source }).from(DA).where(eq(DA.draftId, d.id));
       if (a.action === "list") return list();
+      if (d.status !== "draft") fail("Files can only be changed on an unsent draft");
       if (a.action === "remove") {
         if (!a.draftAttachmentId) fail("Give draftAttachmentId");
         await db.delete(DA).where(and(eq(DA.id, a.draftAttachmentId!), eq(DA.draftId, d.id)));
         return list();
       }
-      if (d.status !== "draft") fail("Files can only be changed on an unsent draft");
       const used = (await list()).reduce((n, x) => n + x.size, 0);
       const room = (size: number) => used + size <= MAX_ATTACH_BYTES || fail("Over 25 MB in total. Remove something first.");
       if (a.quickFile) {

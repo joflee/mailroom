@@ -15,6 +15,14 @@ user's role allow it, so an agent never sees a tool it can't use.
 Owner-only screens whose data is more sensitive than mail (billing, settings, AI notes, sender rules) need
 `manage` even to read, so `read` / `draft` tokens made before these tools existed did not gain them.
 A `send` or `manage` token of a user who is no longer the owner works as `draft` (`tokens.ts`).
+
+Auth (`tokens.ts`, `oauth.ts`, `app/api/oauth/*`, `app/(auth)/oauth/authorize`):
+- **Manual tokens** (Agents page) never expire; revoke them there. `MCP_OAUTH_ONLY=true` turns them off.
+- **OAuth:** dynamic registration (https, or http on loopback), then authorization code + PKCE S256. A code works once
+  (`oauth_used_codes`). The token endpoint gives a 1-hour `em_` access token and an `emr_` refresh token, both on one
+  `mcp_tokens` row bound to the client (`client_hash`). Each refresh rotates both in place. The previous refresh token
+  sent again within 60 s is treated as a retry; later it revokes the row (theft). `MCP_OAUTH_REDIRECT_HOSTS` limits
+  which apps may connect.
 Owner-only screens in the app are owner-only tools here (billing, settings, AI notes, contacts edits…), and
 staff never see personal-inbox mail (`visibleAccounts`). Tools that can't be undone or that reach outside
 people are marked `destructiveHint`; the bulk deletes (`delete_all_from`, `empty_bin`) preview until `confirm=true`,

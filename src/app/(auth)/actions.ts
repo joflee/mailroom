@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
@@ -13,7 +14,8 @@ export type FormState = { error?: string } | undefined;
 
 async function clientIp() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  // X-Real-IP is set by the reverse proxy (deploy/nginx.example.conf) and can't be chosen by the client
+  return h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",").pop()?.trim() || null;
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
@@ -36,12 +38,23 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   await createSession(u.id);
   await audit("auth.login", { userId: u.id, details: { ip } });
   // only same-site paths (e.g. back to /oauth/authorize after an MCP connector login)
-  const next = String(form.get("next") ?? "");
-  const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
-  redirect(u.totpEnabled ? safeNext : "/setup/totp");
+  redirect(u.totpEnabled ? safePath(String(form.get("next") ?? "")) : "/setup/totp");
 }
 
-/** First run only: creates the owner (must match APP_ADMIN_EMAIL). */
+/** A path on this site only: resolved the way the browser will, so tabs, backslashes etc. can't point elsewhere. */
+function safePath(next: string) {
+  if (!next.startsWith("/") || /[\u0000-\u0020\\]/.test(next)) return "/";
+  try {
+    const u = new URL(next, "http://app.invalid");
+    return u.origin === "http://app.invalid" ? u.pathname + u.search : "/";
+  } catch {
+    return "/";
+  }
+}
+
+const sameSecret = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+
+/** First run only: creates the owner (must match APP_ADMIN_EMAIL and SETUP_TOKEN, so nobody else can claim a new install). */
 export async function setupOwner(_: FormState, form: FormData): Promise<FormState> {
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.users);
   if (n > 0) return { error: "Setup is already done. Log in instead." };
@@ -50,8 +63,11 @@ export async function setupOwner(_: FormState, form: FormData): Promise<FormStat
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const name = String(form.get("name") ?? "").trim() || null;
+  const setupToken = process.env.SETUP_TOKEN ?? "";
   if (!admin) return { error: "APP_ADMIN_EMAIL is not set in .env" };
-  if (email !== admin) return { error: "This e-mail is not the admin e-mail set in .env" };
+  if (setupToken.length < 16) return { error: "Set SETUP_TOKEN in .env (openssl rand -hex 16) and restart, then enter it here." };
+  // one answer for a wrong e-mail or token, so the form can't be used to find out the admin address
+  if (email !== admin || !sameSecret(String(form.get("token") ?? "").trim(), setupToken)) return { error: "The e-mail or setup token does not match the server settings." };
   if (password.length < 12) return { error: "Use at least 12 characters for the password." };
 
   const [u] = await db

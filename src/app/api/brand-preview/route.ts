@@ -7,7 +7,7 @@ import { readStored } from "@/lib/files";
 import { imageSize } from "@/lib/imageSize";
 import { signatureText } from "@/lib/google/send";
 import { cleanOutgoingHtml } from "@/lib/outgoingHtml";
-import { getSignature, signatureImages } from "@/lib/signatures";
+import { getSignature, signatureCompanies, signatureImages } from "@/lib/signatures";
 import { plainHtml } from "@/lib/tracking";
 
 /**
@@ -30,6 +30,8 @@ export async function POST(req: Request) {
     companyId = r?.companyId ?? undefined;
   }
   if (!isUuid(companyId)) return jsonError("This inbox has no company, so there is no branding or signature to use.", 400);
+  // a company id sent directly must be one this user can write for (staff: companies of the inboxes they can see)
+  if (!isUuid(body.messageId) && !(await signatureCompanies(user)).some((x) => x.id === companyId)) return jsonError("Not found", 404);
   const [c] = await db.select().from(schema.companies).where(eq(schema.companies.id, companyId));
   if (!c) return jsonError("Not found", 404);
   const text = String(body.text ?? "Hi Sarah,\n\nThanks for your message. Here is the information you asked for.\n\nRegards,\nYour Name");
