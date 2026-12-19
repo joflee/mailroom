@@ -1,3 +1,4 @@
+import { cleanOutgoingHtml } from "@/lib/outgoingHtml";
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { and, eq } from "drizzle-orm";
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
   }
 
   // formatted body is kept with the draft (the AI rewrites plain text, so a rewrite drops it)
-  const bodyHtml = !instruction && typeof b.html === "string" && b.html.trim() ? b.html.slice(0, 500_000) : null;
+  const bodyHtml = !instruction && typeof b.html === "string" && b.html.trim() ? cleanOutgoingHtml(b.html.slice(0, 500_000)) : null;
   const values = { accountId: b.accountId, messageId: null, toAddr: b.to ?? null, subject, draftText: text, bodyHtml, instruction: instruction || null, createdByUserId: user.id, status: "draft" as const };
   let draftId = b.draftId;
   if (draftId) {

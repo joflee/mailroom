@@ -253,6 +253,13 @@
       "when": 1796546296749,
       "tag": "0035_user_social_links",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797684967227,
+      "tag": "0036_oauth_refresh_tokens",
+      "breakpoints": true
     }
   ]
 }

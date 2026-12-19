@@ -44,6 +44,8 @@ async function readUser(): Promise<SessionUser | null> {
     if (!payload.sub) return null;
     const [u] = await db.select().from(schema.users).where(eq(schema.users.id, payload.sub));
     if (!u) return null;
+    // a password change ends every session started before it (whole seconds: the JWT iat has no milliseconds)
+    if (u.passwordChangedAt && (payload.iat ?? 0) < Math.floor(u.passwordChangedAt.getTime() / 1000)) return null;
     // photo URL carries a version so a new photo shows at once (the file itself is cached)
     return { id: u.id, email: u.email, role: u.role, name: u.name, totpEnabled: u.totpEnabled, photo: u.photoPath ? `/api/me/photo?v=${u.photoUpdatedAt?.getTime() ?? 0}` : null };
   } catch {

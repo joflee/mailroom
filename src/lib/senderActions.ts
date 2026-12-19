@@ -12,7 +12,8 @@ export async function muteSender(sender: string, on: boolean, viewer: Viewer) {
     const [have] = await db.select({ id: schema.hideRules.id }).from(schema.hideRules).where(and(eq(schema.hideRules.scope, "sender"), eq(schema.hideRules.value, sender)));
     if (!have) await db.insert(schema.hideRules).values({ scope: "sender", value: sender });
   } else {
-    await db.delete(schema.hideRules).where(and(eq(schema.hideRules.scope, "sender"), eq(schema.hideRules.value, sender)));
+    // only the "quiet" (unsubscribe / mute) rule: a "block" rule is owner-only and is removed by unblock, never here
+    await db.delete(schema.hideRules).where(and(eq(schema.hideRules.scope, "sender"), eq(schema.hideRules.value, sender), eq(schema.hideRules.mode, "quiet")));
   }
   await db
     .update(schema.messages)

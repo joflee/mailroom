@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
-import { issueCode, readClient } from "@/lib/mcp/oauth";
+import { issueCode, readClient, redirectAllowed } from "@/lib/mcp/oauth";
 import { MCP_SCOPES, ownerOnlyScope, type McpScope } from "@/lib/mcp/tokens";
 
 export async function decide(form: FormData) {
@@ -11,7 +11,8 @@ export async function decide(form: FormData) {
   const g = (k: string) => String(form.get(k) ?? "");
   const client = await readClient(g("client_id"));
   const redirectUri = g("redirect_uri");
-  if (!client || !client.redirectUris.includes(redirectUri)) throw new Error("Unknown client or redirect URI");
+  if (!client || !client.redirectUris.includes(redirectUri) || !redirectAllowed(redirectUri)) throw new Error("Unknown client or redirect URI");
+  if (!g("code_challenge")) throw new Error("PKCE (S256) is required");
 
   const back = new URL(redirectUri);
   if (g("state")) back.searchParams.set("state", g("state"));

@@ -12,7 +12,7 @@ export default async function SetupPage() {
   return (
     <>
       <h1 className="mb-1 text-xl font-bold tracking-tight">First-time setup</h1>
-      <p className="mb-6 text-sm text-muted">Create the owner login. Use the admin e-mail from the server settings.</p>
+      <p className="mb-6 text-sm text-muted">Create the owner login. Use the admin e-mail and the setup token from the server&apos;s <code>.env</code>.</p>
       <AuthForm action={setupOwner} submitLabel="Create owner">
         <div>
           <label className="label" htmlFor="name">Name</label>
@@ -21,6 +21,10 @@ export default async function SetupPage() {
         <div>
           <label className="label" htmlFor="email">E-mail</label>
           <input className="input" id="email" name="email" type="email" autoComplete="username" required />
+        </div>
+        <div>
+          <label className="label" htmlFor="token">Setup token (SETUP_TOKEN in .env)</label>
+          <input className="input" id="token" name="token" type="password" autoComplete="off" required />
         </div>
         <div>
           <label className="label" htmlFor="password">Password (12+ characters)</label>

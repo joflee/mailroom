@@ -231,5 +231,7 @@ export async function listContacts(viewer: Viewer, f: { companyId?: string; kind
   }
   const order =
     f.sort === "name" ? [sql`lower(coalesce(${c.name}, ${c.email}))`] : f.sort === "mails" ? [desc(sql`${c.mailCount} + ${c.sentCount}`)] : f.sort === "oldest" ? [c.firstAt] : [desc(c.lastAt)];
-  return db.select().from(c).where(and(...conds)).orderBy(...order).limit(1000);
+  const rows = await db.select().from(c).where(and(...conds)).orderBy(...order).limit(1000);
+  // the AI note is built from every inbox, personal ones too: owner only
+  return viewer.role === "owner" ? rows : rows.map((r) => ({ ...r, aiNote: null }));
 }

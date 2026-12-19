@@ -78,7 +78,9 @@ export async function getOverview(viewer: Viewer, kind: "thread" | "contact", ra
   const key = kind === "contact" ? rawKey.toLowerCase() : rawKey;
   const msgs = await messagesFor(viewer, kind, key);
   if (!msgs) return { status: "not_found" as const };
-  const [cached] = await db.select().from(schema.aiOverviews).where(and(eq(schema.aiOverviews.kind, kind), eq(schema.aiOverviews.key, key)));
+  // a contact overview built for the owner can draw on personal inboxes: staff get their own, from what they can see
+  const cacheKey = kind === "contact" && viewer.role !== "owner" ? `staff:${key}` : key;
+  const [cached] = await db.select().from(schema.aiOverviews).where(and(eq(schema.aiOverviews.kind, kind), eq(schema.aiOverviews.key, cacheKey)));
   const fresh = cached && cached.messageCount === msgs.length;
   if (fresh || (!build && cached)) return { status: "ok" as const, data: cached.data, stale: !fresh, count: msgs.length, at: cached.createdAt };
   if (!build) return { status: "none" as const, count: msgs.length };
@@ -118,7 +120,7 @@ export async function getOverview(viewer: Viewer, kind: "thread" | "contact", ra
   };
   const [row] = await db
     .insert(schema.aiOverviews)
-    .values({ kind, key, messageCount: msgs.length, data, model: cfg.draftModel })
+    .values({ kind, key: cacheKey, messageCount: msgs.length, data, model: cfg.draftModel })
     .onConflictDoUpdate({ target: [schema.aiOverviews.kind, schema.aiOverviews.key], set: { messageCount: msgs.length, data, model: cfg.draftModel, createdAt: new Date() } })
     .returning();
   return { status: "ok" as const, data: row.data, stale: false, count: msgs.length, at: row.createdAt };

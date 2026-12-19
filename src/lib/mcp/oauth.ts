@@ -1,12 +1,15 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { lt } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { SignJWT, jwtVerify } from "jose";
 import type { McpScope } from "./tokens";
 
 /**
  * Minimal, stateless OAuth 2.1 for the MCP endpoint (what Claude / ChatGPT / Cursor connectors expect):
- * dynamic client registration + authorization code with PKCE. Client ids and codes are signed JWTs,
- * so no extra tables. The access token handed out is a normal em_ token (listed / revocable on Agents).
+ * dynamic client registration + authorization code with PKCE (S256 only). Client ids and codes are signed JWTs;
+ * a code can be exchanged once (oauth_used_codes). The access token is an em_ token that expires after an hour,
+ * with a refresh token that rotates on every use (lib/mcp/tokens.ts). Listed / revocable on the Agents page.
  */
 
 export const baseUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -54,20 +57,48 @@ type CodeClaims = { userId: string; scope: McpScope; agent: string; clientId: st
 export async function issueCode(c: CodeClaims) {
   return new SignJWT({ typ: "mcp_code", ...c })
     .setProtectedHeader({ alg: "HS256" })
+    .setJti(randomUUID())
     .setIssuedAt()
     .setExpirationTime("5m")
     .sign(key());
 }
 
-export async function readCode(code: string): Promise<CodeClaims | null> {
+/** Verifies the code and marks it used: a second exchange of the same code fails. */
+export async function consumeCode(code: string): Promise<CodeClaims | null> {
+  let payload;
   try {
-    const { payload } = await jwtVerify(code, key());
-    if (payload.typ !== "mcp_code") return null;
-    return payload as unknown as CodeClaims;
+    ({ payload } = await jwtVerify(code, key()));
   } catch {
     return null;
   }
+  if (payload.typ !== "mcp_code" || !payload.jti || !payload.exp) return null;
+  await db.delete(schema.oauthUsedCodes).where(lt(schema.oauthUsedCodes.expiresAt, new Date()));
+  const used = await db
+    .insert(schema.oauthUsedCodes)
+    .values({ jti: payload.jti, expiresAt: new Date(payload.exp * 1000) })
+    .onConflictDoNothing()
+    .returning();
+  if (!used.length) return null;
+  return payload as unknown as CodeClaims;
 }
+
+export const clientHash = (clientId: string) => createHash("sha256").update(clientId).digest("hex");
 
 export const pkceMatches = (verifier: string, challenge: string) =>
   createHash("sha256").update(verifier).digest("base64url") === challenge;
+
+/** Hosts of well-known AI apps, shown as such on the consent page (any other host gets a warning). */
+const KNOWN_HOSTS = ["claude.ai", "claude.com", "chatgpt.com", "openai.com", "cursor.com", "cursor.sh", "localhost", "127.0.0.1", "[::1]"];
+export const redirectHost = (uri: string) => new URL(uri).hostname;
+export const knownHost = (host: string) => KNOWN_HOSTS.some((k) => host === k || host.endsWith(`.${k}`));
+
+/**
+ * MCP_OAUTH_REDIRECT_HOSTS (comma-separated, optional): when set, only apps that return to these hosts (or a
+ * subdomain) can connect, e.g. "claude.ai,claude.com,localhost". Empty = any https host, after your consent.
+ */
+export function redirectAllowed(uri: string) {
+  const list = (process.env.MCP_OAUTH_REDIRECT_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  if (!list.length) return true;
+  const host = redirectHost(uri).toLowerCase();
+  return list.some((k) => host === k || host.endsWith(`.${k}`));
+}

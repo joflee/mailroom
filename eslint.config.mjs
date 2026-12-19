@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // bundled worker / migrate / seed (npm run build:worker)
+    "dist/**",
   ]),
 ]);
 

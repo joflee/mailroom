@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { apiUser, jsonError } from "@/lib/api";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { audit } from "@/lib/audit";
+import { createSession } from "@/lib/auth/session";
 
 /** POST { current, next }: change your password (needs the current one). */
 export async function POST(req: Request) {
@@ -22,5 +23,7 @@ export async function POST(req: Request) {
   }
   await db.update(schema.users).set({ passwordHash: await hashPassword(next), passwordChangedAt: new Date() }).where(eq(schema.users.id, user.id));
   await audit("profile.password_changed", { userId: user.id, target: user.id });
+  // other devices (and any stolen session cookie) are logged out; this one gets a fresh session
+  await createSession(user.id);
   return NextResponse.json({ ok: true });
 }

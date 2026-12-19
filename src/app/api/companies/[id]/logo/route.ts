@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { apiUser, isUuid, jsonError } from "@/lib/api";
 import { readStored, saveFile } from "@/lib/files";
 import { audit } from "@/lib/audit";
+import { signatureCompanies } from "@/lib/signatures";
 
 const OK_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
@@ -17,7 +18,8 @@ export async function GET(req: Request, ctx: RouteContext<"/api/companies/[id]/l
   const user = await apiUser(req);
   if (user instanceof NextResponse) return user;
   const { id } = await ctx.params;
-  const c = isUuid(id) ? await company(id) : null;
+  const allowed = isUuid(id) && (user.role === "owner" || (await signatureCompanies(user)).some((x) => x.id === id));
+  const c = allowed ? await company(id) : null;
   const icon = new URL(req.url).searchParams.get("kind") === "icon";
   const path = icon ? c?.brand.iconPath : c?.brand.logoPath;
   if (!c || !path) return jsonError("No logo", 404);

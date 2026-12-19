@@ -22,7 +22,9 @@ export async function updateAccount(form: FormData) {
   const nickname = String(form.get("nickname") ?? "").trim().slice(0, 40) || null;
   const companyId = String(form.get("companyId") ?? "") || null;
   const [profile] = companyId ? await db.select({ kind: schema.companies.kind }).from(schema.companies).where(eq(schema.companies.id, companyId)) : [];
-  const isPersonal = profile?.kind === "personal";
+  // no company chosen: keep what the inbox was (a personal Gmail stays private from staff)
+  const [cur] = companyId ? [] : await db.select({ isPersonal: schema.accounts.isPersonal }).from(schema.accounts).where(eq(schema.accounts.id, id));
+  const isPersonal = companyId ? profile?.kind === "personal" : (cur?.isPersonal ?? false);
   // "Also used for": other business companies this inbox receives mail for (Billing searches it for them too)
   const wanted = form.getAll("alsoCompanyIds").map(String).filter((v) => /^[0-9a-f-]{36}$/i.test(v) && v !== companyId);
   const alsoCompanyIds = wanted.length

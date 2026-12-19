@@ -519,7 +519,22 @@ export const mcpTokens = pgTable("mcp_tokens", {
   prefix: text("prefix").notNull(),
   lastUsedAt: ts("last_used_at"),
   revokedAt: ts("revoked_at"),
+  /** OAuth tokens: the access token expires (null = a manual token, or one issued before expiry existed) */
+  expiresAt: ts("expires_at"),
+  /** OAuth refresh token (sha-256), rotated on every use; the previous one is kept to spot reuse */
+  refreshHash: text("refresh_hash").unique(),
+  prevRefreshHash: text("prev_refresh_hash"),
+  refreshRotatedAt: ts("refresh_rotated_at"),
+  refreshExpiresAt: ts("refresh_expires_at"),
+  /** sha-256 of the OAuth client_id the token was issued to (refresh must come from the same client) */
+  clientHash: text("client_hash"),
   createdAt: createdAt(),
+});
+
+/** OAuth authorization codes already exchanged (single use); rows past expiresAt can be deleted. */
+export const oauthUsedCodes = pgTable("oauth_used_codes", {
+  jti: text("jti").primaryKey(),
+  expiresAt: ts("expires_at").notNull(),
 });
 
 /** App settings editable from the Settings page. Secret values are AES-GCM encrypted. */
