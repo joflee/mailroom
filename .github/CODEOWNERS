@@ -1,0 +1,12 @@
+# Every change needs the maintainer's review. Security-sensitive paths are listed
+# explicitly so they stay owned even if the default rule changes.
+*                       @sharad-paghadal
+/.github/               @sharad-paghadal
+/Dockerfile             @sharad-paghadal
+/docker-compose*.yml    @sharad-paghadal
+/package.json           @sharad-paghadal
+/package-lock.json      @sharad-paghadal
+/drizzle/               @sharad-paghadal
+/src/lib/auth/          @sharad-paghadal
+/src/lib/crypto.ts      @sharad-paghadal
+/src/lib/mcp/           @sharad-paghadal
