@@ -260,6 +260,13 @@
       "when": 1797684967227,
       "tag": "0036_oauth_refresh_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798122029731,
+      "tag": "0037_mail_opens_auto_loaded",
+      "breakpoints": true
     }
   ]
 }

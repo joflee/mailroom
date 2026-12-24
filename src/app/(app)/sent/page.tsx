@@ -1,21 +1,15 @@
 import Link from "next/link";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { Eye, EyeOff, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth/session";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { Avatar } from "@/components/Avatar";
+import { SeenStatus } from "@/components/mail/SeenStatus";
+import { toReceipt } from "@/lib/receipts";
 import { formatWhen, shortAddress } from "@/components/labels";
 import { publicAppUrl, trackingEnabled } from "@/lib/tracking";
-
-function ago(d: Date) {
-  const s = Math.round((Date.now() - d.getTime()) / 1000);
-  if (s < 90) return "just now";
-  if (s < 5400) return `${Math.round(s / 60)} min ago`;
-  if (s < 172800) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} days ago`;
-}
 
 export default async function SentPage() {
   const user = await requireUser();
@@ -31,7 +25,9 @@ export default async function SentPage() {
       openCount: schema.mailOpens.openCount,
       firstOpenedAt: schema.mailOpens.firstOpenedAt,
       lastOpenedAt: schema.mailOpens.lastOpenedAt,
-      lastClient: schema.mailOpens.lastClient,
+      autoLoadedAt: schema.mailOpens.autoLoadedAt,
+      // they wrote back in the conversation this mail belongs to
+      replied: sql<boolean>`exists (select 1 from messages s join messages r on r.thread_id = s.thread_id and not r.is_outgoing and r.received_at > s.received_at where s.is_outgoing and s.account_id = ${schema.accounts.id} and s.gmail_id in (${schema.drafts.sentGmailId}, 'sent:' || ${schema.drafts.sentGmailId}))`,
       tracked: sql<boolean>`${schema.mailOpens.id} is not null`,
       sentCopyId: sql<string | null>`(select m.id from messages m where m.gmail_id = ${schema.drafts.sentGmailId} or m.gmail_id = 'sent:' || ${schema.drafts.sentGmailId} limit 1)`,
     })
@@ -48,7 +44,7 @@ export default async function SentPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-10 md:px-8 md:pt-5">
-      <PageHeader title="Sent" subtitle={tracked ? `${opened} of ${tracked} tracked mails opened` : "Mail you sent from this app, with read status"} />
+      <PageHeader title="Sent" subtitle={tracked ? `${opened} of ${tracked} tracked mails seen` : "Mail you sent from this app, with read status"} />
       {!live && tracked === 0 && (
         <p className="mb-4 rounded-xl bg-warn-bg px-3 py-2 text-[0.8125rem] text-warn-fg">
           Read status starts once the app is live on mail.example.com (right now it runs only on this computer). You can switch it off in Settings.
@@ -64,15 +60,8 @@ export default async function SentPage() {
             const href = r.messageId ? `/m/${r.messageId}` : r.sentCopyId ? `/m/${r.sentCopyId}` : null;
             const status = !r.tracked ? (
               <span className="chip bg-surface-2 text-faint">Not tracked</span>
-            ) : r.openCount && r.lastOpenedAt ? (
-              <span className="chip bg-ok-soft text-ok" title={`First opened ${r.firstOpenedAt?.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`}>
-                <Eye className="size-3" /> Opened{r.openCount > 1 ? ` ${r.openCount}×` : ""} · {ago(r.lastOpenedAt)}
-                {r.lastClient === "apple" ? " (Apple Mail may auto-open)" : ""}
-              </span>
             ) : (
-              <span className="chip bg-surface-2 text-muted">
-                <EyeOff className="size-3" /> Not opened yet
-              </span>
+              <SeenStatus r={toReceipt({ openCount: r.openCount ?? 0, firstOpenedAt: r.firstOpenedAt, lastOpenedAt: r.lastOpenedAt, autoLoadedAt: r.autoLoadedAt, replied: r.replied })} />
             );
             const body = (
               <div className="flex items-start gap-3 px-3 py-3">

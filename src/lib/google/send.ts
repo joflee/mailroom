@@ -14,7 +14,7 @@ import { brandedHtml } from "@/lib/brand";
 import { cleanOutgoingHtml } from "@/lib/outgoingHtml";
 import { getSignature, signatureImages } from "@/lib/signatures";
 import { imageSize } from "@/lib/imageSize";
-import { canTrackRecipients, newTrackingToken, plainHtml, publicAppUrl, trackingEnabled, withPixel } from "@/lib/tracking";
+import { canTrackRecipients, hasOwnRecipient, newTrackingToken, plainHtml, publicAppUrl, stripOwnPixels, trackingEnabled, withPixel } from "@/lib/tracking";
 import { accountImap, imapClient, smtpTransport } from "@/lib/imap/client";
 import type { Account } from "@/db/schema";
 import { ZohoAuthError, ZohoMcp } from "@/lib/zoho/mcp";
@@ -225,12 +225,17 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
   const sender = row.account.nickname || row.account.displayName;
   const from = sender ? `"${sender.replace(/"/g, "")}" <${row.account.email}>` : row.account.email;
   // Read status: a 1×1 image in an HTML part (needs a public APP_URL, so it is skipped on localhost).
+  // Only the copy that goes out gets it (outHtml). The Sent copy and the app's own copy keep `html` without it, so
+  // opening your own sent mail in any mail app can never count as "seen".
+  if (html) html = stripOwnPixels(html);
+  let outHtml = html;
   let trackToken: string | null = null;
   const trackBase = publicAppUrl();
   const companyAllowsTracking = row.company?.brand?.trackOpens !== false;
-  if (trackBase && companyAllowsTracking && canTrackRecipients([opts.to, opts.cc, opts.bcc ?? ""]) && (await trackingEnabled())) {
+  const rcpts = [opts.to, opts.cc, opts.bcc ?? ""];
+  if (trackBase && companyAllowsTracking && canTrackRecipients(rcpts) && (await trackingEnabled()) && !(await hasOwnRecipient(rcpts))) {
     trackToken = newTrackingToken();
-    html = withPixel(html ?? plainHtml(body), trackToken, trackBase);
+    outHtml = withPixel(html ?? plainHtml(body), trackToken, trackBase);
   }
 
   let subject: string;
@@ -244,14 +249,15 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
     subject = row.m ? (/^re:/i.test(origSubject) ? origSubject : `Re: ${origSubject}`) : (opts.subject ?? row.d.subject ?? "").trim();
     const ownId = `<${randomUUID()}@${row.account.email.split("@")[1] ?? "mail.local"}>`;
     // Bcc goes only in the SMTP envelope, never in the headers
-    const raw = buildMime({ from, to: opts.to, cc: opts.cc || undefined, subject, inReplyTo: msgId, references: refs, text: body, html, inline, attachments: files, messageId: ownId });
+    const mime = { from, to: opts.to, cc: opts.cc || undefined, subject, inReplyTo: msgId, references: refs, text: body, inline, attachments: files, messageId: ownId };
+    const raw = buildMime({ ...mime, html: outHtml });
     const { settings, password } = accountImap(row.account);
     const rcpt = [...splitAddrs(opts.to), ...splitAddrs(opts.cc), ...splitAddrs(opts.bcc)].map((a) => parseAddress(a).email).filter((e): e is string => !!e);
     await smtpTransport(settings, password).sendMail({ envelope: { from: row.account.email, to: rcpt }, raw });
     delivered = true;
     sentId = ownId;
     await markSent(subject, sentId);
-    await copyToSent(row.account, raw).catch((e) => console.error("[send] could not save to Sent:", (e as Error).message));
+    await copyToSent(row.account, buildMime({ ...mime, html })).catch((e) => console.error("[send] could not save to Sent:", (e as Error).message));
     await storeMessage(
       row.account,
       {
@@ -282,7 +288,8 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
     const origSubject = row.m?.subject || "";
     subject = row.m ? (/^re:/i.test(origSubject) ? origSubject : `Re: ${origSubject}`) : (opts.subject ?? row.d.subject ?? "").trim();
     // cid: images (logo, signature photo) need MIME parts, which this tool can't carry: leave them out
-    const zohoHtml = html?.replace(/<img\b[^>]*\bsrc\s*=\s*["']?cid:[^>]*>/gi, "");
+    const noCid = (h: string | undefined) => h?.replace(/<img\b[^>]*\bsrc\s*=\s*["']?cid:[^>]*>/gi, "");
+    const zohoHtml = noCid(outHtml);
     try {
       await zohoSendMail(new ZohoMcp(row.account), {
         fromAddress: from,
@@ -322,7 +329,7 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
         subject,
         snippet: text.replace(/\s+/g, " ").slice(0, 200),
         bodyText: body,
-        bodyHtml: zohoHtml ?? null,
+        bodyHtml: noCid(html) ?? null,
         receivedAt: new Date(),
         labels: ["SENT"],
         attachments: [],
@@ -348,7 +355,7 @@ export async function sendDraft(opts: SendInput & { fromSchedule?: boolean }) {
       subject = (opts.subject ?? row.d.subject ?? "").trim();
     }
     // Gmail reads the Bcc header, delivers to it and removes it from the sent copy
-    const raw = buildMime({ from, to: opts.to, cc: opts.cc || undefined, bcc: opts.bcc || undefined, subject, inReplyTo: msgId, references: refs, text: body, html, inline, attachments: files });
+    const raw = buildMime({ from, to: opts.to, cc: opts.cc || undefined, bcc: opts.bcc || undefined, subject, inReplyTo: msgId, references: refs, text: body, html: outHtml, inline, attachments: files });
     const sent = await gmail.users.messages.send({ userId: "me", requestBody: { raw: toBase64Url(raw), threadId } });
     delivered = true;
     sentId = sent.data.id ?? null;

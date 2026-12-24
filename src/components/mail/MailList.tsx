@@ -8,8 +8,9 @@ import { EmptyState } from "../EmptyState";
 import { Avatar } from "../Avatar";
 import { dayBucket, formatWhen, inPriority } from "../labels";
 import type { View } from "@/lib/inbox";
+import { receiptsForThreads, type Receipt as ReadReceipt } from "@/lib/receipts";
 
-type Ctx = { hrefFor: (id: string) => string; selectedId?: string; selectedThreadId?: string; labels: RowLabel[]; aiOn: boolean; split: boolean };
+type Ctx = { hrefFor: (id: string) => string; selectedId?: string; selectedThreadId?: string; labels: RowLabel[]; aiOn: boolean; split: boolean; receipts: Map<string, ReadReceipt> };
 
 /** the open conversation: by message, or by thread (when another mail of the thread is open) */
 const isOpen = (r: Row, ctx: Ctx) => r.id === ctx.selectedId || (!!ctx.selectedThreadId && r.threadId === ctx.selectedThreadId);
@@ -20,7 +21,7 @@ function Rows({ rows, ctx }: { rows: Row[]; ctx: Ctx }) {
     <ul className="space-y-px">
       {rows.map((r) => (
         <RowShell key={r.id} threadId={r.threadId} href={ctx.hrefFor(r.id)}>
-          <MessageRow r={r} href={ctx.hrefFor(r.id)} selected={isOpen(r, ctx)} allLabels={ctx.labels} aiOn={ctx.aiOn} split={ctx.split} />
+          <MessageRow r={r} href={ctx.hrefFor(r.id)} selected={isOpen(r, ctx)} allLabels={ctx.labels} aiOn={ctx.aiOn} split={ctx.split} receipt={ctx.receipts.get(r.threadId)} />
         </RowShell>
       ))}
     </ul>
@@ -121,7 +122,7 @@ function SenderBundles({ rows, ctx }: { rows: Row[]; ctx: Ctx }) {
       {[...bySender.values()].map((list) =>
         list.length === 1 ? (
           <RowShell key={list[0].id} threadId={list[0].threadId} href={ctx.hrefFor(list[0].id)}>
-            <MessageRow r={list[0]} href={ctx.hrefFor(list[0].id)} selected={isOpen(list[0], ctx)} allLabels={ctx.labels} aiOn={ctx.aiOn} split={ctx.split} />
+            <MessageRow r={list[0]} href={ctx.hrefFor(list[0].id)} selected={isOpen(list[0], ctx)} allLabels={ctx.labels} aiOn={ctx.aiOn} split={ctx.split} receipt={ctx.receipts.get(list[0].threadId)} />
           </RowShell>
         ) : (
           <li key={list[0].fromEmail ?? list[0].id} className="group/g relative">
@@ -168,7 +169,7 @@ function SenderBundles({ rows, ctx }: { rows: Row[]; ctx: Ctx }) {
   );
 }
 
-export function MailList({
+export async function MailList({
   rows,
   view,
   hrefFor,
@@ -193,7 +194,15 @@ export function MailList({
   aiOn?: boolean;
   bundles?: Bundles;
 }) {
-  const ctx: Ctx = { hrefFor, selectedId, selectedThreadId, labels, aiOn, split };
+  // read status of our newest tracked mail per conversation; left out once they wrote back (the row then shows their mail)
+  const receipts = new Map<string, ReadReceipt>();
+  const answered = new Set<string>();
+  for (const x of await receiptsForThreads(rows.map((r) => r.threadId))) {
+    if (receipts.has(x.threadId) || answered.has(x.threadId)) continue;
+    if (x.replied) answered.add(x.threadId);
+    else receipts.set(x.threadId, x);
+  }
+  const ctx: Ctx = { hrefFor, selectedId, selectedThreadId, labels, aiOn, split, receipts };
   // a real boolean: `0 && …` in JSX would print a stray "0"
   const hasBundles = !!bundles && (bundles.pinned.length > 0 || bundles.newsletters.length > 0 || bundles.billing.length > 0);
   if (rows.length === 0 && !hasBundles) {

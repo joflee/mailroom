@@ -4,6 +4,14 @@ All notable changes to Mailroom are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Read status: opening your own sent mail no longer counts as "opened". Only the recipient's copy carries the image, and automatic Apple Mail loads show as "Maybe seen" without a notification. Gmail accounts still have the image in the Sent copy, because Gmail stores exactly what was sent. Run the migrations when updating (0037).
+
+### Changed
+
+- Read status now also shows in the mail lists and on the mail itself. The Conversation list shows the newest mail first.
+
 ### Security
 
 - MCP OAuth: access tokens now expire after 1 hour and come with a refresh token that rotates on every use. Reusing an old refresh token revokes the connection. Authorization codes are single use, `client_id` is required at the token step, and refresh tokens are bound to their client.

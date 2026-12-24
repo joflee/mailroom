@@ -16,6 +16,9 @@ import { EmailFrame } from "@/components/EmailFrame";
 import { labelDot } from "@/components/labelColors";
 import { hasBrand } from "@/lib/brand";
 import { Avatar } from "@/components/Avatar";
+import { SeenStatus } from "@/components/mail/SeenStatus";
+import { receiptsForThreads } from "@/lib/receipts";
+import { stripOwnPixels } from "@/lib/tracking";
 import { AiOverview } from "@/components/mail/AiOverview";
 import { MailPane } from "@/components/mail/MailPane";
 import { SplitView } from "@/components/mail/SplitView";
@@ -64,8 +67,10 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
   const back = fromCleanup ? cleanupHref(fromCleanup.by, fromCleanup.pick) : `/${filterQuery(f)}`;
   const allowImages = sp.images === "1";
   const nudge = sp.nudge === "1";
-  const remote = m.bodyHtml ? hasRemoteImages(m.bodyHtml) : false;
-  const shownHtml = m.bodyHtml ? await inlineOwnLogo(m.bodyHtml, company?.brand) : null;
+  // our own read-status image never belongs in the app (it would also offer "Show images" for nothing)
+  const mailHtml = m.bodyHtml ? stripOwnPixels(m.bodyHtml) : null;
+  const remote = mailHtml ? hasRemoteImages(mailHtml) : false;
+  const shownHtml = mailHtml ? await inlineOwnLogo(mailHtml, company?.brand) : null;
   const mailbox = account.isPersonal ? "Personal" : company?.name ?? "No company";
   // the Zoho folder this mail is in (Inbox, Notification, Newsletter, Archive, own folders)
   const zohoFolder = m.folder ? (account.folders ?? []).find((x) => x.id === m.folder) : undefined;
@@ -82,7 +87,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
 
   // reply composer data
   const threadIds = thread.map((t) => t.id);
-  const [threadFiles, quickFiles, [openDraft], allLabels, [ts], threadLabelRows, [scheduledRow], aiOn, prefs, threadTasks] = await Promise.all([
+  const [threadFiles, quickFiles, [openDraft], allLabels, [ts], threadLabelRows, [scheduledRow], aiOn, prefs, threadTasks, receipts] = await Promise.all([
     db.select({ id: schema.attachments.id, label: schema.attachments.filename, size: schema.attachments.size }).from(schema.attachments).where(inArray(schema.attachments.messageId, threadIds)),
     company
       ? db.select({ id: schema.quickFiles.id, label: schema.quickFiles.label, size: schema.quickFiles.size }).from(schema.quickFiles).where(eq(schema.quickFiles.companyId, company.id))
@@ -104,8 +109,13 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
     aiEnabled(),
     getMailPrefs(),
     tasksForThread(user, m.threadId),
+    receiptsForThreads([m.threadId]),
   ]);
   const [mailInvoices, billingCompanies] = await billingP;
+  // read status: of this mail when we sent it, else of our latest mail in the conversation (only while they haven't answered it)
+  const receiptOf = new Map(receipts.map((r) => [r.messageId, r]));
+  const headReceipt = m.isOutgoing ? receiptOf.get(m.id) : receipts[0] && !receipts[0].replied ? receipts[0] : undefined;
+  const conversation = [...thread].reverse(); // latest mail first
   const scheduled = openDraft ? null : (scheduledRow ?? null);
   const draftAtts = openDraft
     ? await db
@@ -178,6 +188,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
               {l.name}
             </span>
           ))}
+          {headReceipt && <SeenStatus r={headReceipt} prefix={m.isOutgoing ? "" : "Your reply: "} />}
           {ts?.snoozedUntil && isFuture(ts.snoozedUntil) && (
             <span className="chip bg-priority-bg text-priority-fg">Snoozed until {formatFull(ts.snoozedUntil)}</span>
           )}
@@ -244,7 +255,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
           </div>
         </div>
 
-        {m.bodyHtml ? (
+        {shownHtml ? (
           <section className="mt-5">
             {remote && (
               <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
@@ -258,7 +269,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
               </div>
             )}
             <div className="mail-frame overflow-hidden rounded-2xl border border-line">
-              <EmailFrame doc={emailDocument(shownHtml ?? m.bodyHtml, { allowImages })} />
+              <EmailFrame doc={emailDocument(shownHtml, { allowImages })} />
             </div>
           </section>
         ) : (
@@ -297,7 +308,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
           <section className="mt-8">
             <h2 className="section-title mb-2">Conversation · {thread.length}</h2>
             <ol className="card divide-y divide-line overflow-hidden">
-              {thread.map((t) => (
+              {conversation.map((t) => (
                 <li key={t.id}>
                   <Link
                     href={`/m/${t.id}${listQs}`}
@@ -307,6 +318,7 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
                     <Avatar name={t.isOutgoing ? "You" : t.fromName} email={t.isOutgoing ? "you" : t.fromEmail} size={28} />
                     <span className="w-28 shrink-0 truncate font-medium">{t.isOutgoing ? "You" : t.fromName || t.fromEmail}</span>
                     <span className="min-w-0 flex-1 truncate text-muted">{t.snippet}</span>
+                    {receiptOf.has(t.id) && <SeenStatus r={receiptOf.get(t.id)!} />}
                     <span className="shrink-0 text-xs text-faint tabular-nums">{formatWhen(t.receivedAt)}</span>
                   </Link>
                 </li>

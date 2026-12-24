@@ -348,7 +348,7 @@ export function registerDrafts(r: Reg) {
     "list_sent",
     {
       title: "Sent mail and read status",
-      description: "Mail you sent from the app, newest first, with open tracking (opened how often, when, which mail app) when tracking is on.",
+      description: "Mail you sent from the app, newest first, with open tracking (opened how often, when, which mail app) when tracking is on. autoLoadedAt with openCount 0 = only Apple Mail loaded it, which happens by itself: not proof that it was read.",
       input: { limit: z.number().int().min(1).max(200).optional(), q: z.string().max(100).optional().describe("Words in the subject or recipient") },
     },
     async ({ limit, q }) => {
@@ -367,6 +367,7 @@ export function registerDrafts(r: Reg) {
           firstOpenedAt: schema.mailOpens.firstOpenedAt,
           lastOpenedAt: schema.mailOpens.lastOpenedAt,
           lastClient: schema.mailOpens.lastClient,
+          autoLoadedAt: schema.mailOpens.autoLoadedAt,
           followUp: D.followUpState,
           text: D.finalSentText,
         })

@@ -204,11 +204,15 @@ export default async function SettingsPage({
               <section className="card p-4 md:p-5">
                 <h2 className="text-base font-semibold">Read status</h2>
                 <p className="mt-0.5 mb-3 text-sm text-muted">
-                  Know when a customer opens your mail (Sent page +
-                  notification). It adds an invisible 1×1 image to mail sent
-                  from the app. Not 100% exact: Apple Mail can open mail
-                  automatically, and people who block images never show as
-                  opened.
+                  Know when a customer opens your mail (mail lists, the mail
+                  itself, Sent page + notification). It adds an invisible 1×1
+                  image to the customer&apos;s copy only, so opening your own
+                  sent mail doesn&apos;t count (Gmail accounts: Gmail keeps the
+                  image in your Sent copy too). Not 100% exact: Apple Mail loads
+                  images by itself (shown as &quot;Maybe seen&quot;, no
+                  notification), and people who block images never show as
+                  seen. Mail that also goes to one of your own inboxes is not
+                  tracked.
                   {!publicAppUrl() &&
                     " It starts working once the app runs on mail.example.com."}
                 </p>

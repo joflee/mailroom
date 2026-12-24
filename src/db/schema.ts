@@ -560,8 +560,10 @@ export const mailOpens = pgTable(
     openCount: integer("open_count").notNull().default(0),
     firstOpenedAt: ts("first_opened_at"),
     lastOpenedAt: ts("last_opened_at"),
-    /** "gmail" | "apple" | "outlook" | "scanner" | null */
+    /** "gmail" | "yahoo" | "apple" | "outlook" | null */
     lastClient: text("last_client"),
+    /** Apple Mail Privacy Protection loaded the image by itself: delivered, but no proof that it was read */
+    autoLoadedAt: ts("auto_loaded_at"),
   },
   (t) => [index("mail_opens_draft_idx").on(t.draftId)],
 );

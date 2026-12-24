@@ -5,6 +5,8 @@ import { CATEGORY_CLASS, CATEGORY_LABEL, TODAY_CLASS, URGENT_CLASS, formatFull, 
 import { labelDot } from "../labelColors";
 import { RowActions } from "../actions/ThreadActions";
 import { LinkPending } from "./LinkPending";
+import { SeenStatus } from "./SeenStatus";
+import type { Receipt } from "@/lib/receipts";
 
 export type RowLabel = { id: string; name: string; color: string };
 export type Row = {
@@ -45,8 +47,9 @@ function Tags({ r, aiOn }: { r: Row; aiOn: boolean }) {
   );
 }
 
-/** split: the row sits in the narrow list column of the split view on wide screens (lg+): stacked layout there. */
-export function MessageRow({ r, href, selected, allLabels, aiOn = true, split = false }: { r: Row; href: string; selected?: boolean; allLabels: RowLabel[]; aiOn?: boolean; split?: boolean }) {
+/** receipt: read status of our last mail in the conversation, when it is the latest one.
+ *  split: the row sits in the narrow list column of the split view on wide screens (lg+): stacked layout there. */
+export function MessageRow({ r, href, selected, allLabels, aiOn = true, split = false, receipt }: { r: Row; href: string; selected?: boolean; allLabels: RowLabel[]; aiOn?: boolean; split?: boolean; receipt?: Receipt }) {
   const unread = !r.isRead;
   const badge = r.isPersonal ? "Personal" : r.companyName;
   const sender = r.fromName || r.fromEmail || "(unknown)";
@@ -68,6 +71,7 @@ export function MessageRow({ r, href, selected, allLabels, aiOn = true, split = 
               {r.subject || "(no subject)"}
             </span>
             {r.threadCount > 1 && <span className="shrink-0 rounded-md bg-surface-2 px-1.5 text-[0.6875rem] leading-5 font-medium text-muted ring-1 ring-line">{r.threadCount}</span>}
+            {receipt && <SeenStatus r={receipt} compact prefix="Your last mail: " />}
             {r.hasAttachments && <Paperclip className="size-3.5 shrink-0 text-faint" aria-label="Has attachment" />}
             {r.labels.map((l) => (
               <span key={l.id} className="size-2 shrink-0 rounded-full" style={{ background: labelDot(l.color) }} title={l.name} aria-label={`Label ${l.name}`} />
@@ -96,6 +100,7 @@ export function MessageRow({ r, href, selected, allLabels, aiOn = true, split = 
             <div className="flex items-baseline gap-2">
               <span className={`truncate text-[0.9375rem] ${unread ? "font-semibold" : "font-medium"}`}>{sender}</span>
               {r.threadCount > 1 && <span className="text-xs text-faint">{r.threadCount}</span>}
+              {receipt && <span className="self-center"><SeenStatus r={receipt} compact prefix="Your last mail: " /></span>}
               {r.pinned && <Pin className="size-3 shrink-0 self-center text-accent" aria-label="Pinned" />}
               {r.hasAttachments && <Paperclip className="size-3.5 shrink-0 self-center text-faint" aria-label="Has attachment" />}
               <span className={`ml-auto shrink-0 text-xs tabular-nums ${unread ? "font-medium text-accent" : "text-faint"}`}>{snoozed && r.snoozedUntil ? `Wakes ${formatFull(r.snoozedUntil)}` : formatWhen(r.receivedAt)}</span>

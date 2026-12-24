@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { appUrl } from "@/lib/google/oauth";
 
@@ -25,6 +25,17 @@ export function canTrackRecipients(addrs: string[]) {
   return emails.length > 0 && emails.every((e) => !NO_TRACK_TLDS.test(e.split("@")[1] ?? ""));
 }
 
+/**
+ * True when one of the recipients is an inbox connected here (or a user of this app): opening that copy is us
+ * reading our own mail, which can't be told apart from the customer opening theirs, so such mail is not tracked.
+ */
+export async function hasOwnRecipient(addrs: string[]) {
+  const emails = new Set(addrs.flatMap((a) => a.toLowerCase().match(/[^\s<>"',]+@[^\s<>"',]+/g) ?? []));
+  if (!emails.size) return false;
+  const [accounts, users] = await Promise.all([db.select({ e: schema.accounts.email }).from(schema.accounts), db.select({ e: schema.users.email }).from(schema.users)]);
+  return [...accounts, ...users].some((x) => emails.has(x.e.toLowerCase()));
+}
+
 export function newTrackingToken() {
   return randomBytes(18).toString("base64url");
 }
@@ -48,8 +59,40 @@ export function withPixel(html: string, token: string, base: string) {
   return html.includes("</body>") ? html.replace("</body>", `${tag}</body>`) : html + tag;
 }
 
-/** Who loaded the image: Gmail/Apple/Outlook proxies, or a link scanner. */
+/**
+ * Removes our own read-status image from an HTML mail. Used for the copy kept in Sent, for mail shown in the app
+ * (a customer's reply quotes our mail, image included) and before a new image is added.
+ */
+export function stripOwnPixels(html: string) {
+  // also matches Gmail's rewritten form: src="https://ci3.googleusercontent.com/…#https://<app>/api/t/<token>"
+  const host = appUrl().replace(/^https?:\/\//, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return html.replace(new RegExp(`<img\\b[^>]*${host}/api/t/[A-Za-z0-9_-]{16,40}[^>]*>`, "gi"), "");
+}
+
+/**
+ * True when a mail in one of the connected inboxes contains this image: a customer's reply that quotes our mail, a copy
+ * sent to ourselves, or an old Sent copy that still has it. From then on a load may just be the owner reading that mail
+ * in another mail app, so it says nothing about the customer.
+ * (Gmail accounts: the API keeps exactly what was sent, so the Sent copy always has the image; it is left out here,
+ * otherwise nothing sent from Gmail could ever show as seen.)
+ */
+export async function pixelInOwnMail(token: string, sentAt: Date) {
+  const [hit] = await db.execute<{ one: number }>(sql`
+    select 1 as one from messages m join accounts a on a.id = m.account_id
+    where m.received_at > ${new Date(sentAt.getTime() - 3600_000).toISOString()}::timestamptz
+      and not (m.is_outgoing and a.provider = 'gmail')
+      and position(${token} in m.body_html) > 0
+    limit 1`);
+  return !!hit;
+}
+
+/**
+ * Who loaded the image. "scanner" = a machine check, never a person. "apple_proxy" = Apple's Mail Privacy Protection,
+ * which loads every image by itself, often without the mail being opened.
+ */
 export function clientFromUA(ua: string) {
+  if (/^Mozilla\/5\.0$/.test(ua.trim())) return "apple_proxy"; // Apple sends exactly this, nothing more
+  if (/Edge\/12\.246/.test(ua)) return "scanner"; // Gmail's own check when the mail arrives
   if (/GoogleImageProxy|ggpht\.com/i.test(ua)) return "gmail";
   if (/YahooMailProxy/i.test(ua)) return "yahoo";
   if (/Microsoft|Outlook|ms-office/i.test(ua)) return "outlook";

@@ -1,0 +1,1 @@
+ALTER TABLE "mail_opens" ADD COLUMN "auto_loaded_at" timestamp with time zone;
